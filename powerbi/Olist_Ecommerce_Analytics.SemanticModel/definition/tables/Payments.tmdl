@@ -1,0 +1,62 @@
+table Payments
+	lineageTag: 9ebc245e-6f0f-59d4-be52-4a48d13f2336
+
+	column order_id
+		dataType: string
+		isHidden
+		lineageTag: 950321fc-9245-518f-bae8-97d7f46ec93d
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column payment_sequential
+		dataType: int64
+		isHidden
+		lineageTag: a31874ee-3f70-575e-8f15-354bf048a679
+		summarizeBy: none
+		sourceColumn: payment_sequential
+
+	column payment_type
+		dataType: string
+		lineageTag: 462e330c-a2be-5c41-a89a-89fd93f085fc
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	column payment_installments
+		dataType: int64
+		lineageTag: d3c96388-3bb9-5664-b3c2-65213c02c8fa
+		summarizeBy: none
+		sourceColumn: payment_installments
+
+	column payment_value
+		dataType: double
+		lineageTag: e003562b-c2e1-5f58-a073-719dd28445e1
+		summarizeBy: none
+		sourceColumn: payment_value
+
+	column 'Value Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 6adfc703-c9f2-5f53-a0f2-f78b28ddc163
+		summarizeBy: none
+		sourceColumn: Value Band Sort
+
+	column 'Value Band'
+		dataType: string
+		lineageTag: 54932ad3-59c4-56ef-84cd-a2b95a98dac9
+		summarizeBy: none
+		sourceColumn: Value Band
+		sortByColumn: 'Value Band Sort'
+
+	partition Payments = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\payments_cleaned.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Kept = Table.SelectColumns(Headers, {"order_id", "payment_sequential", "payment_type", "payment_installments", "payment_value"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_id", type text}, {"payment_sequential", Int64.Type}, {"payment_type", type text}, {"payment_installments", Int64.Type}, {"payment_value", type number}}, "en-US"),
+				    S1 = Table.AddColumn(Typed, "Value Band Sort", each if [payment_value] < 50 then 1 else if [payment_value] < 100 then 2 else if [payment_value] < 200 then 3 else if [payment_value] < 500 then 4 else 5, Int64.Type),
+				    ValueBand = Table.AddColumn(S1, "Value Band", each if [payment_value] < 50 then "0-49" else if [payment_value] < 100 then "50-99" else if [payment_value] < 200 then "100-199" else if [payment_value] < 500 then "200-499" else "500+", type text)
+				in
+				    ValueBand
+

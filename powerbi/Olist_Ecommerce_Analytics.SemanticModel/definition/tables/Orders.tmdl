@@ -1,0 +1,63 @@
+table Orders
+	lineageTag: 375cc8be-4b91-5eb7-826c-f3de61a9c651
+
+	column order_id
+		dataType: string
+		isHidden
+		lineageTag: 81b71e61-648a-5c77-b6f2-c2a2e09bb8aa
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_id
+		dataType: string
+		isHidden
+		lineageTag: eca7140b-c91b-5568-8554-b4153e571f1c
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column order_status
+		dataType: string
+		lineageTag: 9d33a293-30f7-5406-baef-16859df45217
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column order_purchase_timestamp
+		dataType: dateTime
+		lineageTag: 648d8711-3e02-5990-abe1-4adc9f2d151e
+		summarizeBy: none
+		sourceColumn: order_purchase_timestamp
+
+	column order_delivered_customer_date
+		dataType: dateTime
+		lineageTag: 9f044d21-ea6a-5092-bfb2-d525266fdde6
+		summarizeBy: none
+		sourceColumn: order_delivered_customer_date
+
+	column order_estimated_delivery_date
+		dataType: dateTime
+		lineageTag: f60ab5f7-e42f-5a58-a0d5-5a71c92943bf
+		summarizeBy: none
+		sourceColumn: order_estimated_delivery_date
+
+	column 'Purchase Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 5375ea54-2dc0-5809-952c-c3e8d3eea400
+		summarizeBy: none
+		sourceColumn: Purchase Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\orders_cleaned.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Kept = Table.SelectColumns(Headers, {"order_id", "customer_id", "order_status", "order_purchase_timestamp", "order_delivered_customer_date", "order_estimated_delivery_date"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_id", type text}, {"customer_id", type text}, {"order_status", type text}, {"order_purchase_timestamp", type datetime}, {"order_delivered_customer_date", type datetime}, {"order_estimated_delivery_date", type datetime}}, "en-US"),
+				    PDate = Table.AddColumn(Typed, "Purchase Date", each DateTime.Date([order_purchase_timestamp]), type date)
+				in
+				    PDate
+

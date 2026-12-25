@@ -1,0 +1,279 @@
+table _Measures
+	lineageTag: b582f3ce-9fd6-5634-b599-dc61df992f28
+
+	measure 'Total Sales' = SUM(OrderItems[price])
+		formatString: #,0.00
+		lineageTag: 69ec4155-469f-5c07-a409-fd94da4f6a67
+
+	measure 'Total Freight' = SUM(OrderItems[freight_value])
+		formatString: #,0.00
+		lineageTag: 160754fc-897e-5b63-a59c-8d4f56e4ca75
+
+	measure 'Total Revenue' = [Total Sales] + [Total Freight]
+		formatString: #,0.00
+		lineageTag: 00b08f7d-f3a8-5395-b686-6196590f6c12
+
+	measure 'Total Orders' =
+			SWITCH(
+			    TRUE(),
+			    ISCROSSFILTERED(Products) || ISCROSSFILTERED(Sellers) || ISFILTERED(OrderItems[Price Band]) || ISFILTERED(OrderItems[Freight Band]),
+			        CALCULATE(COUNTROWS(Orders), CROSSFILTER(OrderItems[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Payments[payment_type]) || ISFILTERED(Payments[payment_installments]) || ISFILTERED(Payments[Value Band]),
+			        CALCULATE(COUNTROWS(Orders), CROSSFILTER(Payments[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Reviews[review_score]),
+			        CALCULATE(COUNTROWS(Orders), CROSSFILTER(Reviews[order_id], Orders[order_id], BOTH)),
+			    COUNTROWS(Orders)
+			)
+		formatString: #,0
+		lineageTag: c60e5ab0-65da-5d28-aee4-c56d173e966e
+
+	measure 'Orders With Items' = DISTINCTCOUNT(OrderItems[order_id])
+		formatString: #,0
+		lineageTag: 21354710-9910-50d4-8f82-e5b429b1d911
+
+	measure 'Average Order Value' = DIVIDE([Total Sales], [Orders With Items])
+		formatString: #,0.00
+		lineageTag: a82455a2-44e3-5f7e-8321-48d7d79a353f
+
+	measure 'Average Freight' = AVERAGE(OrderItems[freight_value])
+		formatString: #,0.00
+		lineageTag: ec74ac59-70e2-59be-a1a2-35196b027683
+
+	measure 'Average Product Price' = AVERAGE(OrderItems[price])
+		formatString: #,0.00
+		lineageTag: 02709b41-b77e-551b-881e-9a177a4fc4f4
+
+	measure 'Delivered Orders' = CALCULATE([Total Orders], KEEPFILTERS(Orders[order_status] = "delivered"))
+		formatString: #,0
+		lineageTag: 6e0b5d83-231f-5ee4-9c3d-03ea1d3cffdd
+
+	measure 'Canceled Orders' = CALCULATE([Total Orders], KEEPFILTERS(Orders[order_status] = "canceled"))
+		formatString: #,0
+		lineageTag: 574e4eaf-8129-5e71-b90e-c8b916a3f875
+
+	measure 'Other Orders' = [Total Orders] - [Delivered Orders] - [Canceled Orders]
+		formatString: #,0
+		lineageTag: b90a4400-f5d9-5c12-8a3b-d85fb84132a9
+
+	measure 'Delivery Rate' = DIVIDE([Delivered Orders], [Total Orders])
+		formatString: 0.00%
+		lineageTag: 6f73132f-253c-5458-a1f6-5f583dd89997
+
+	measure 'Cancellation Rate' = DIVIDE([Canceled Orders], [Total Orders])
+		formatString: 0.00%
+		lineageTag: 3568bfb1-9922-5db1-9fc4-1077b5243968
+
+	measure 'Total Order Items' = COUNTROWS(OrderItems)
+		formatString: #,0
+		lineageTag: 4e906ff9-4c78-580b-971d-8e4888f05c61
+
+	measure 'Average Items Per Order' = DIVIDE([Total Order Items], [Orders With Items])
+		formatString: #,0.00
+		lineageTag: 12a42a90-d079-59e7-9a0d-7ae4f52af5e8
+
+	measure 'Total Customers' =
+			SWITCH(
+			    TRUE(),
+			    ISCROSSFILTERED(Products) || ISCROSSFILTERED(Sellers) || ISFILTERED(OrderItems[Price Band]) || ISFILTERED(OrderItems[Freight Band]),
+			        CALCULATE(CALCULATE(DISTINCTCOUNT(Customers[customer_unique_id]), CROSSFILTER(Orders[customer_id], Customers[customer_id], BOTH)), CROSSFILTER(OrderItems[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Payments[payment_type]) || ISFILTERED(Payments[payment_installments]) || ISFILTERED(Payments[Value Band]),
+			        CALCULATE(CALCULATE(DISTINCTCOUNT(Customers[customer_unique_id]), CROSSFILTER(Orders[customer_id], Customers[customer_id], BOTH)), CROSSFILTER(Payments[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Reviews[review_score]),
+			        CALCULATE(CALCULATE(DISTINCTCOUNT(Customers[customer_unique_id]), CROSSFILTER(Orders[customer_id], Customers[customer_id], BOTH)), CROSSFILTER(Reviews[order_id], Orders[order_id], BOTH)),
+			    CALCULATE(DISTINCTCOUNT(Customers[customer_unique_id]), CROSSFILTER(Orders[customer_id], Customers[customer_id], BOTH))
+			)
+		formatString: #,0
+		lineageTag: 86e6b010-2649-57ce-9af8-5e41eb19d9ef
+
+	measure 'Customer Records' = COUNTROWS(Customers)
+		formatString: #,0
+		lineageTag: b9aabfe9-83c3-5a12-b436-a8799eaeb083
+
+	measure 'Average Orders Per Customer' = DIVIDE([Total Orders], [Total Customers])
+		formatString: 0.000
+		lineageTag: dbd54ac1-2569-5c6b-b5a6-5f2f2dff8184
+
+	measure 'One-Time Customers' = COUNTROWS(FILTER(VALUES(Customers[customer_unique_id]), CALCULATE(COUNTROWS(Orders)) = 1))
+		formatString: #,0
+		lineageTag: 7c2df9b3-430f-5eb3-8c7d-dc1a04f98fd3
+
+	measure 'Repeat Customers' = COUNTROWS(FILTER(VALUES(Customers[customer_unique_id]), CALCULATE(COUNTROWS(Orders)) > 1))
+		formatString: #,0
+		lineageTag: eaed6a2f-96b9-5b6e-9d24-5386482fe16e
+
+	measure 'Repeat Customer Rate' = DIVIDE([Repeat Customers], [One-Time Customers] + [Repeat Customers])
+		formatString: 0.00%
+		lineageTag: 996cc31f-4a6a-54fc-bf0c-32cbc479806b
+
+	measure 'Total Products' = IF(ISFILTERED(Dim_Date) || ISFILTERED(Customers), DISTINCTCOUNT(OrderItems[product_id]), COUNTROWS(Products))
+		formatString: #,0
+		lineageTag: 4867de6a-651a-5d02-bffa-feeb8bd6cbc0
+
+	measure 'Total Sellers' = COUNTROWS(Sellers)
+		formatString: #,0
+		lineageTag: f93b051e-a530-5694-8790-48371793e230
+
+	measure 'Total Product Categories' = CALCULATE(DISTINCTCOUNT(Products[product_category_name]), KEEPFILTERS(Products[product_category_name] <> "unknown"))
+		formatString: #,0
+		lineageTag: b36b0575-6b48-5049-9777-3e84e1a10a66
+
+	measure 'Total Payments' = SUM(Payments[payment_value])
+		formatString: #,0.00
+		lineageTag: 25bb9b8b-aaea-539d-8e0c-9b93b5d64946
+
+	measure 'Total Payment Transactions' = COUNTROWS(Payments)
+		formatString: #,0
+		lineageTag: 1e6c5024-1547-559c-87e1-37e4ae84b034
+
+	measure 'Average Payment Value' = AVERAGE(Payments[payment_value])
+		formatString: #,0.00
+		lineageTag: 617a8513-33f4-5b9d-944f-e8f5e4987baf
+
+	measure 'Payment Methods' = CALCULATE(DISTINCTCOUNT(Payments[payment_type]), KEEPFILTERS(Payments[payment_type] <> "not_defined"))
+		formatString: #,0
+		lineageTag: 70ef54c5-4ae9-5949-934e-9f579e211b32
+
+	measure 'Orders By Payment' = DISTINCTCOUNT(Payments[order_id])
+		formatString: #,0
+		lineageTag: c8f44ec8-5e1d-5fa6-b599-1e0aa09d54e0
+
+	measure 'Total Reviews' = COUNTROWS(Reviews)
+		formatString: #,0
+		lineageTag: 160dbd3c-f90e-524d-a7ee-4eb67a1fe539
+
+	measure 'Orders With Reviews' = DISTINCTCOUNT(Reviews[order_id])
+		formatString: #,0
+		lineageTag: 4234d06d-7d4c-5d58-ae99-58b5056475ee
+
+	measure 'Average Review Score' = AVERAGE(Reviews[review_score])
+		formatString: #,0.00
+		lineageTag: 3af4d4a1-78e9-589f-82b5-b3b08190146f
+
+	measure 'Positive Reviews' = CALCULATE([Total Reviews], KEEPFILTERS(Reviews[review_score] >= 4))
+		formatString: #,0
+		lineageTag: 3205d7f6-7cd7-5977-8b7f-675f3f99da91
+
+	measure 'Negative Reviews' = CALCULATE([Total Reviews], KEEPFILTERS(Reviews[review_score] <= 2))
+		formatString: #,0
+		lineageTag: bb96de07-ce18-58a4-9c42-25cd9ecf6430
+
+	measure 'Positive Review Rate' = DIVIDE([Positive Reviews], [Total Reviews])
+		formatString: 0.00%
+		lineageTag: 7e3b8277-c5d4-5a0e-9bcc-efb213f9ba06
+
+	measure 'Negative Review Rate' = DIVIDE([Negative Reviews], [Total Reviews])
+		formatString: 0.00%
+		lineageTag: 218a62a5-28f6-5cab-93d2-2005b1cd9685
+
+	measure 'Delivered With Date' =
+			SWITCH(
+			    TRUE(),
+			    ISCROSSFILTERED(Products) || ISCROSSFILTERED(Sellers) || ISFILTERED(OrderItems[Price Band]) || ISFILTERED(OrderItems[Freight Band]),
+			        CALCULATE(CALCULATE(COUNTROWS(Orders), KEEPFILTERS(FILTER(ALL(Orders[order_status], Orders[order_delivered_customer_date]), Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])))), CROSSFILTER(OrderItems[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Payments[payment_type]) || ISFILTERED(Payments[payment_installments]) || ISFILTERED(Payments[Value Band]),
+			        CALCULATE(CALCULATE(COUNTROWS(Orders), KEEPFILTERS(FILTER(ALL(Orders[order_status], Orders[order_delivered_customer_date]), Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])))), CROSSFILTER(Payments[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Reviews[review_score]),
+			        CALCULATE(CALCULATE(COUNTROWS(Orders), KEEPFILTERS(FILTER(ALL(Orders[order_status], Orders[order_delivered_customer_date]), Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])))), CROSSFILTER(Reviews[order_id], Orders[order_id], BOTH)),
+			    CALCULATE(COUNTROWS(Orders), KEEPFILTERS(FILTER(ALL(Orders[order_status], Orders[order_delivered_customer_date]), Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date]))))
+			)
+		formatString: #,0
+		lineageTag: 6ee3a260-795e-582b-980d-478e7b3cb53e
+
+	measure 'On-Time Deliveries' =
+			SWITCH(
+			    TRUE(),
+			    ISCROSSFILTERED(Products) || ISCROSSFILTERED(Sellers) || ISFILTERED(OrderItems[Price Band]) || ISFILTERED(OrderItems[Freight Band]),
+			        CALCULATE(COUNTROWS(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date]) && Orders[order_delivered_customer_date] <= Orders[order_estimated_delivery_date])), CROSSFILTER(OrderItems[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Payments[payment_type]) || ISFILTERED(Payments[payment_installments]) || ISFILTERED(Payments[Value Band]),
+			        CALCULATE(COUNTROWS(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date]) && Orders[order_delivered_customer_date] <= Orders[order_estimated_delivery_date])), CROSSFILTER(Payments[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Reviews[review_score]),
+			        CALCULATE(COUNTROWS(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date]) && Orders[order_delivered_customer_date] <= Orders[order_estimated_delivery_date])), CROSSFILTER(Reviews[order_id], Orders[order_id], BOTH)),
+			    COUNTROWS(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date]) && Orders[order_delivered_customer_date] <= Orders[order_estimated_delivery_date]))
+			)
+		formatString: #,0
+		lineageTag: ba07b13e-2540-5820-80d0-adcb457570f5
+
+	measure 'Late Deliveries' = [Delivered With Date] - [On-Time Deliveries]
+		formatString: #,0
+		lineageTag: bae395e2-c522-5e55-ae11-2c18ea3fa1ad
+
+	measure 'On-Time Delivery Rate' = DIVIDE([On-Time Deliveries], [Delivered With Date])
+		formatString: 0.00%
+		lineageTag: fc3561c2-35dd-5086-8f25-47a1a8f3bf9d
+
+	measure 'Average Delivery Time' =
+			SWITCH(
+			    TRUE(),
+			    ISCROSSFILTERED(Products) || ISCROSSFILTERED(Sellers) || ISFILTERED(OrderItems[Price Band]) || ISFILTERED(OrderItems[Freight Band]),
+			        CALCULATE(AVERAGEX(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])), Orders[order_delivered_customer_date] - Orders[order_purchase_timestamp]), CROSSFILTER(OrderItems[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Payments[payment_type]) || ISFILTERED(Payments[payment_installments]) || ISFILTERED(Payments[Value Band]),
+			        CALCULATE(AVERAGEX(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])), Orders[order_delivered_customer_date] - Orders[order_purchase_timestamp]), CROSSFILTER(Payments[order_id], Orders[order_id], BOTH)),
+			    ISFILTERED(Reviews[review_score]),
+			        CALCULATE(AVERAGEX(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])), Orders[order_delivered_customer_date] - Orders[order_purchase_timestamp]), CROSSFILTER(Reviews[order_id], Orders[order_id], BOTH)),
+			    AVERAGEX(FILTER(Orders, Orders[order_status] = "delivered" && NOT ISBLANK(Orders[order_delivered_customer_date])), Orders[order_delivered_customer_date] - Orders[order_purchase_timestamp])
+			)
+		formatString: #,0.00
+		lineageTag: 789bbcd5-ed48-582a-bfe3-703f4bd4a099
+
+	measure 'Monthly Sales' = [Total Sales]
+		formatString: #,0.00
+		lineageTag: e1808f13-59df-5629-98ba-81afb7ba6ba4
+
+	measure 'Current Month Sales' =
+			VAR LastDay = MIN(MAX(Dim_Date[Date]), DATE(2018, 8, 31))
+			RETURN CALCULATE([Total Sales], DATESMTD(FILTER(ALL(Dim_Date[Date]), Dim_Date[Date] = LastDay)))
+		formatString: #,0.00
+		lineageTag: 7e4d2f82-ba80-58d2-bc16-f0368f529d4f
+
+	measure 'Sales Previous Month' =
+			VAR LastDay = MIN(MAX(Dim_Date[Date]), DATE(2018, 8, 31))
+			RETURN CALCULATE([Total Sales], PREVIOUSMONTH(FILTER(ALL(Dim_Date[Date]), Dim_Date[Date] = LastDay)))
+		formatString: #,0.00
+		lineageTag: 2d8d8d7f-149e-5a4f-98ca-0ea13fb4df1f
+
+	measure 'Sales Growth' = IF(NOT ISBLANK([Sales Previous Month]), [Current Month Sales] - [Sales Previous Month])
+		formatString: #,0.00
+		lineageTag: 7575f548-e1f1-59a1-b327-b714b0c73c68
+
+	measure 'Sales Growth %' = DIVIDE([Sales Growth], [Sales Previous Month])
+		formatString: 0.00%
+		lineageTag: d6351124-5bb2-53f5-bb52-cdff8bef3406
+
+	measure 'Yearly Sales' =
+			VAR LastDay = MIN(MAX(Dim_Date[Date]), DATE(2018, 8, 31))
+			RETURN CALCULATE([Total Sales], DATESYTD(FILTER(ALL(Dim_Date[Date]), Dim_Date[Date] = LastDay)))
+		formatString: #,0.00
+		lineageTag: 9747143e-ffce-5374-9eff-df25ffd74796
+
+	measure 'Sales YoY Growth %' =
+			VAR LastDay = MIN(MAX(Dim_Date[Date]), DATE(2018, 8, 31))
+			VAR Cur = [Yearly Sales]
+			VAR Prev = CALCULATE([Total Sales], SAMEPERIODLASTYEAR(DATESYTD(FILTER(ALL(Dim_Date[Date]), Dim_Date[Date] = LastDay))))
+			RETURN IF(YEAR(LastDay) = 2018, DIVIDE(Cur - Prev, Prev))
+		formatString: 0.00%
+		lineageTag: e154b05d-8de5-53d9-b342-a786396544c5
+
+	measure 'Title Sales Trend' = "Monthly Sales  •  latest month growth " & IF(ISBLANK([Sales Growth %]), "n/a", FORMAT([Sales Growth %], "+0.0%;-0.0%"))
+		lineageTag: 40861149-f00c-5690-93fb-334676ea9c90
+
+	measure 'Insight Loyalty' = "Loyalty: " & FORMAT([Repeat Customer Rate], "0.0%") & " of customers ordered more than once."
+		lineageTag: 13d3f34d-8c6e-5644-84d1-3ec22011eeb9
+
+	measure 'Insight Satisfaction' = FORMAT([Positive Review Rate], "0.0%") & " positive vs " & FORMAT([Negative Review Rate], "0.0%") & " negative reviews."
+		lineageTag: 4d2620c4-a036-59ed-9853-aafe623c8729
+
+	column _
+		dataType: string
+		isHidden
+		lineageTag: 2192cb95-1149-59d7-b881-18fb753eaa99
+		summarizeBy: none
+		sourceColumn: _
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [_ = text], {})
+				in
+				    Source
+

@@ -1,0 +1,86 @@
+table OrderItems
+	lineageTag: dce7fc42-9b00-5644-b2f0-125d7682d1cb
+
+	column order_id
+		dataType: string
+		isHidden
+		lineageTag: 3bdf5426-cecf-5d38-ae57-96e6e8141f5c
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_item_id
+		dataType: int64
+		isHidden
+		lineageTag: 61d53c0d-9606-5bfc-a4fa-89967ba82381
+		summarizeBy: none
+		sourceColumn: order_item_id
+
+	column product_id
+		dataType: string
+		isHidden
+		lineageTag: 8943ecbf-bdbf-55c0-ab76-556f169276ef
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column seller_id
+		dataType: string
+		isHidden
+		lineageTag: ff063bd9-e49e-5bc7-94a0-a9f29176b428
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column price
+		dataType: double
+		lineageTag: 510c70c8-e364-5181-af19-cd9faabe1116
+		summarizeBy: none
+		sourceColumn: price
+
+	column freight_value
+		dataType: double
+		lineageTag: e2bafbd2-9b52-5ccf-a401-50643cbac20f
+		summarizeBy: none
+		sourceColumn: freight_value
+
+	column 'Price Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: ab661938-2039-533e-8bf8-18f34e5f8920
+		summarizeBy: none
+		sourceColumn: Price Band Sort
+
+	column 'Price Band'
+		dataType: string
+		lineageTag: 9bfec74c-8947-5991-8ab9-adea455fb4b1
+		summarizeBy: none
+		sourceColumn: Price Band
+		sortByColumn: 'Price Band Sort'
+
+	column 'Freight Band Sort'
+		dataType: int64
+		isHidden
+		lineageTag: 09b7e046-636d-5352-8da8-f0f6183a9711
+		summarizeBy: none
+		sourceColumn: Freight Band Sort
+
+	column 'Freight Band'
+		dataType: string
+		lineageTag: 2f2bda2c-0de2-532d-90d1-71fc38f859e6
+		summarizeBy: none
+		sourceColumn: Freight Band
+		sortByColumn: 'Freight Band Sort'
+
+	partition OrderItems = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\order_items_cleaned.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Kept = Table.SelectColumns(Headers, {"order_id", "order_item_id", "product_id", "seller_id", "price", "freight_value"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_id", type text}, {"order_item_id", Int64.Type}, {"product_id", type text}, {"seller_id", type text}, {"price", type number}, {"freight_value", type number}}, "en-US"),
+				    S1 = Table.AddColumn(Typed, "Price Band Sort", each if [price] < 50 then 1 else if [price] < 100 then 2 else if [price] < 200 then 3 else if [price] < 500 then 4 else 5, Int64.Type),
+				    PriceBand = Table.AddColumn(S1, "Price Band", each if [price] < 50 then "0-49" else if [price] < 100 then "50-99" else if [price] < 200 then "100-199" else if [price] < 500 then "200-499" else "500+", type text),
+				    S2 = Table.AddColumn(PriceBand, "Freight Band Sort", each if [freight_value] < 10 then 1 else if [freight_value] < 20 then 2 else if [freight_value] < 30 then 3 else if [freight_value] < 50 then 4 else 5, Int64.Type),
+				    FreightBand = Table.AddColumn(S2, "Freight Band", each if [freight_value] < 10 then "0-9" else if [freight_value] < 20 then "10-19" else if [freight_value] < 30 then "20-29" else if [freight_value] < 50 then "30-49" else "50+", type text)
+				in
+				    FreightBand
+

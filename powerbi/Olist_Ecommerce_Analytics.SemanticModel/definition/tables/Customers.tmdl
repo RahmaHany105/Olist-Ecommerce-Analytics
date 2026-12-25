@@ -1,0 +1,57 @@
+table Customers
+	lineageTag: 292af5cd-3b2b-57b5-b4fe-72a160c3f6b3
+
+	column customer_id
+		dataType: string
+		isHidden
+		lineageTag: 1a79bcab-7571-5239-bd23-367d574a122c
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: 433656c6-9181-521a-b98d-51fa537dc463
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column customer_city
+		dataType: string
+		lineageTag: a86783f2-1539-51c3-b179-28139dba695b
+		summarizeBy: none
+		sourceColumn: customer_city
+
+	column customer_state
+		dataType: string
+		lineageTag: 8a387509-8002-5af2-aa6e-0c25e8112e42
+		summarizeBy: none
+		sourceColumn: customer_state
+
+	column 'Customer Type'
+		dataType: string
+		lineageTag: e2d404d0-9275-52dd-a778-746cfdb3dc0d
+		summarizeBy: none
+		sourceColumn: Customer Type
+
+	column 'Order Behavior'
+		dataType: string
+		lineageTag: 6b2c4f9e-3960-56b6-b050-c1613ecdeb46
+		summarizeBy: none
+		sourceColumn: Order Behavior
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\customers_cleaned.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Kept = Table.SelectColumns(Headers, {"customer_id", "customer_unique_id", "customer_city", "customer_state"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"customer_id", type text}, {"customer_unique_id", type text}, {"customer_city", type text}, {"customer_state", type text}}, "en-US"),
+				    Counts = Table.Group(Typed, {"customer_unique_id"}, {{"n", Table.RowCount, Int64.Type}}),
+				    Joined = Table.NestedJoin(Typed, {"customer_unique_id"}, Counts, {"customer_unique_id"}, "g", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Joined, "g", {"n"}),
+				    TypeCol = Table.AddColumn(Expanded, "Customer Type", each if [n] = 1 then "One-Time" else "Repeat", type text),
+				    Band = Table.AddColumn(TypeCol, "Order Behavior", each if [n] = 1 then "1 order" else if [n] = 2 then "2 orders" else "3+ orders", type text),
+				    Final = Table.RemoveColumns(Band, {"n"})
+				in
+				    Final
+

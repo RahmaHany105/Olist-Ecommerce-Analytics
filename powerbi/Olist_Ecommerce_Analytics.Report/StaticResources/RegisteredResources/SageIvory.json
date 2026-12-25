@@ -1,0 +1,39 @@
+{
+  "name": "SageIvory",
+  "dataColors": [
+    "#526B59",
+    "#82977B",
+    "#C6AA78",
+    "#B7C4AE",
+    "#293D35",
+    "#9DAE95",
+    "#D9C7A0",
+    "#E4E7DC"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#293D35",
+  "tableAccent": "#82977B",
+  "good": "#526B59",
+  "neutral": "#C6AA78",
+  "bad": "#293D35",
+  "maximum": "#526B59",
+  "center": "#B7C4AE",
+  "minimum": "#E4E7DC",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "color": "#293D35",
+      "fontSize": 9
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#293D35",
+      "fontSize": 11
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#293D35",
+      "fontSize": 22
+    }
+  }
+}

@@ -1,0 +1,72 @@
+table Dim_Date
+	lineageTag: 174e5415-0a22-5a33-b275-e75cfaea738b
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 3ab7527e-8777-5e7b-81a7-9e469c26c61c
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		lineageTag: fc253e8b-09d9-53a6-9318-cc350b3eb336
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Month Number'
+		dataType: int64
+		lineageTag: 3b3b7c63-52a8-59b1-a889-465f349cd10b
+		summarizeBy: none
+		sourceColumn: Month Number
+
+	column 'Month Name'
+		dataType: string
+		lineageTag: 95292638-fbfd-5ff5-afc0-7dcdfbcc9417
+		summarizeBy: none
+		sourceColumn: Month Name
+		sortByColumn: 'Month Number'
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: 4fe325c7-d686-55b0-8b53-5ff6ae910585
+		summarizeBy: none
+		sourceColumn: Year Month
+		sortByColumn: 'Year Month Sort'
+
+	column Quarter
+		dataType: string
+		lineageTag: a7f15a24-9cfb-5b1c-8ea3-8eaccb235f92
+		summarizeBy: none
+		sourceColumn: Quarter
+
+	column 'Year Month Sort'
+		dataType: int64
+		lineageTag: 1a9fd3b8-7cd6-5cca-8bb2-62c1f2b9b434
+		summarizeBy: none
+		sourceColumn: Year Month Sort
+
+	partition Dim_Date = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "\orders_cleaned.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source),
+				    Stamps = List.Transform(Headers[order_purchase_timestamp], each Date.From(DateTime.FromText(_, [Culture="en-US"]))),
+				    First = Date.StartOfYear(List.Min(Stamps)),
+				    Last = Date.EndOfYear(List.Max(Stamps)),
+				    Dates = List.Dates(First, Duration.Days(Last - First) + 1, #duration(1,0,0,0)),
+				    T0 = Table.FromList(Dates, Splitter.SplitByNothing(), type table [Date = date]),
+				    A = Table.AddColumn(T0, "Year", each Date.Year([Date]), Int64.Type),
+				    B = Table.AddColumn(A, "Month Number", each Date.Month([Date]), Int64.Type),
+				    C = Table.AddColumn(B, "Month Name", each Date.ToText([Date], "MMMM", "en-US"), type text),
+				    E = Table.AddColumn(C, "Year Month", each Date.ToText([Date], "yyyy-MM", "en-US"), type text),
+				    F = Table.AddColumn(E, "Quarter", each "Q" & Text.From(Date.QuarterOfYear([Date])), type text),
+				    G = Table.AddColumn(F, "Year Month Sort", each [Year] * 100 + [Month Number], Int64.Type)
+				in
+				    G
+

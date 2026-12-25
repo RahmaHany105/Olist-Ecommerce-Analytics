@@ -1,0 +1,5 @@
+expression DataFolder = "C:\Users\ascom11\Downloads\Olist-Ecommerce-Analytics\data\cleaned" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: e6c4a43b-658a-519a-932c-969e5ac01fec
+
+	annotation PBI_ResultType = Text
+
